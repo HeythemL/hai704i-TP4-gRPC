@@ -27,3 +27,16 @@ hotel:
       prix-base-centimes: 14500
       photo-chemin: classpath:photos/suite.png
       photo-type-media: image/png
+  agences:
+    - id: agence-a
+      secret: secret-agence-a
+      tarif-pourcentage: 95
+      reservation-autorisee: true
+    - id: agence-b
+      secret: secret-agence-b
+      tarif-pourcentage: 105
+      reservation-autorisee: true
+    - id: agence-lecture
+      secret: secret-agence-lecture
+      tarif-pourcentage: 100
+      reservation-autorisee: false

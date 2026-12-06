@@ -2,10 +2,13 @@ spring:
   application:
     name: hotel
   datasource:
-    url: jdbc:h2:mem:hotel;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:file:./donnees/${hotel.id};DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
   grpc:
     server:
       port: 50051
@@ -36,3 +39,16 @@ hotel:
       prix-base-centimes: 11000
       photo-chemin: classpath:photos/chambre-double.png
       photo-type-media: image/png
+  agences:
+    - id: agence-a
+      secret: secret-agence-a
+      tarif-pourcentage: 90
+      reservation-autorisee: true
+    - id: agence-b
+      secret: secret-agence-b
+      tarif-pourcentage: 110
+      reservation-autorisee: true
+    - id: agence-lecture
+      secret: secret-agence-lecture
+      tarif-pourcentage: 100
+      reservation-autorisee: false

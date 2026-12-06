@@ -11,15 +11,19 @@ import fr.umontpellier.hai704i.hotel.contrat.InfoHotel;
 import fr.umontpellier.hai704i.hotel.contrat.ObtenirPhotoReponse;
 import fr.umontpellier.hai704i.hotel.contrat.ObtenirPhotoRequete;
 import fr.umontpellier.hai704i.hotel.contrat.Offre;
+import fr.umontpellier.hai704i.hotel.contrat.Personne;
 import fr.umontpellier.hai704i.hotel.contrat.Prix;
 import fr.umontpellier.hai704i.hotel.contrat.RechercherReponse;
 import fr.umontpellier.hai704i.hotel.contrat.RechercherRequete;
 import fr.umontpellier.hai704i.hotel.contrat.ReserverReponse;
 import fr.umontpellier.hai704i.hotel.contrat.ReserverRequete;
 import fr.umontpellier.hai704i.hotel.contrat.Sejour;
+import fr.umontpellier.hai704i.hotel.service.AccesRefuseException;
 import fr.umontpellier.hai704i.hotel.service.HotelMetierService;
+import fr.umontpellier.hai704i.hotel.service.HotelMetierService.ConfirmationReservation;
 import fr.umontpellier.hai704i.hotel.service.HotelMetierService.OffreCalculee;
 import fr.umontpellier.hai704i.hotel.service.HotelMetierService.PhotoChambre;
+import fr.umontpellier.hai704i.hotel.service.NonAuthentifieException;
 import fr.umontpellier.hai704i.hotel.service.OffreIntrouvableException;
 import fr.umontpellier.hai704i.hotel.service.PreconditionNonRespecteeException;
 import fr.umontpellier.hai704i.hotel.service.RequeteInvalideException;
@@ -35,9 +39,10 @@ import org.springframework.grpc.server.service.GrpcService;
 
 /**
  * Facade gRPC du service HotelService.
- * Traduit entre les messages Protobuf / statuts gRPC et la couche metier.
+ * Lit les metadonnees d'agence dans le Context gRPC et traduit les resultats
+ * ou erreurs metier en reponses Protobuf et statuts gRPC.
  */
-@GrpcService
+@GrpcService(interceptors = AgenceMetadataInterceptor.class)
 public class HotelGrpcService extends HotelServiceGrpc.HotelServiceImplBase {
 
     private static final Logger log = LoggerFactory.getLogger(HotelGrpcService.class);
@@ -51,6 +56,9 @@ public class HotelGrpcService extends HotelServiceGrpc.HotelServiceImplBase {
     @Override
     public void rechercher(RechercherRequete requete, StreamObserver<RechercherReponse> reponse) {
         try {
+            String agenceId = AgenceMetadataInterceptor.CTX_AGENCE_ID.get();
+            String agenceSecret = AgenceMetadataInterceptor.CTX_AGENCE_SECRET.get();
+
             Sejour sejour = extraireSejour(requete.hasSejour(), requete.getSejour());
             LocalDate arrivee = convertirDate(sejour.hasArrivee(), sejour.getArrivee(), "arrivee");
             LocalDate depart = convertirDate(sejour.hasDepart(), sejour.getDepart(), "depart");
@@ -58,7 +66,8 @@ public class HotelGrpcService extends HotelServiceGrpc.HotelServiceImplBase {
                     ? OptionalLong.of(requete.getPrixMaxCentimes())
                     : OptionalLong.empty();
 
-            List<OffreCalculee> offres = metier.rechercher(arrivee, depart, sejour.getNbPersonnes(), prixMax);
+            List<OffreCalculee> offres = metier.rechercher(
+                    agenceId, agenceSecret, arrivee, depart, sejour.getNbPersonnes(), prixMax);
 
             RechercherReponse.Builder builder = RechercherReponse.newBuilder()
                     .setHotel(construireInfoHotel());
@@ -75,12 +84,15 @@ public class HotelGrpcService extends HotelServiceGrpc.HotelServiceImplBase {
     @Override
     public void consulterOffre(ConsulterOffreRequete requete, StreamObserver<ConsulterOffreReponse> reponse) {
         try {
+            String agenceId = AgenceMetadataInterceptor.CTX_AGENCE_ID.get();
+            String agenceSecret = AgenceMetadataInterceptor.CTX_AGENCE_SECRET.get();
+
             Sejour sejour = extraireSejour(requete.hasSejour(), requete.getSejour());
             LocalDate arrivee = convertirDate(sejour.hasArrivee(), sejour.getArrivee(), "arrivee");
             LocalDate depart = convertirDate(sejour.hasDepart(), sejour.getDepart(), "depart");
 
             OffreCalculee offre = metier.consulterOffre(
-                    requete.getOffreId(), arrivee, depart, sejour.getNbPersonnes());
+                    agenceId, agenceSecret, requete.getOffreId(), arrivee, depart, sejour.getNbPersonnes());
 
             ConsulterOffreReponse resultat = ConsulterOffreReponse.newBuilder()
                     .setHotel(construireInfoHotel())
@@ -96,7 +108,10 @@ public class HotelGrpcService extends HotelServiceGrpc.HotelServiceImplBase {
     @Override
     public void obtenirPhoto(ObtenirPhotoRequete requete, StreamObserver<ObtenirPhotoReponse> reponse) {
         try {
-            PhotoChambre photo = metier.obtenirPhoto(requete.getOffreId());
+            String agenceId = AgenceMetadataInterceptor.CTX_AGENCE_ID.get();
+            String agenceSecret = AgenceMetadataInterceptor.CTX_AGENCE_SECRET.get();
+
+            PhotoChambre photo = metier.obtenirPhoto(agenceId, agenceSecret, requete.getOffreId());
             ObtenirPhotoReponse resultat = ObtenirPhotoReponse.newBuilder()
                     .setContenu(ByteString.copyFrom(photo.contenu()))
                     .setTypeMedia(photo.typeMedia())
@@ -110,9 +125,41 @@ public class HotelGrpcService extends HotelServiceGrpc.HotelServiceImplBase {
 
     @Override
     public void reserver(ReserverRequete requete, StreamObserver<ReserverReponse> reponse) {
-        reponse.onError(Status.UNIMPLEMENTED
-                .withDescription("La reservation sera implementee a l'etape A3.")
-                .asRuntimeException());
+        try {
+            String agenceId = AgenceMetadataInterceptor.CTX_AGENCE_ID.get();
+            String agenceSecret = AgenceMetadataInterceptor.CTX_AGENCE_SECRET.get();
+
+            Sejour sejour = extraireSejour(requete.hasSejour(), requete.getSejour());
+            LocalDate arrivee = convertirDate(sejour.hasArrivee(), sejour.getArrivee(), "arrivee");
+            LocalDate depart = convertirDate(sejour.hasDepart(), sejour.getDepart(), "depart");
+            if (!requete.hasPersonnePrincipale()) {
+                throw new RequeteInvalideException("Le champ 'personne_principale' est obligatoire.");
+            }
+            Personne personne = requete.getPersonnePrincipale();
+
+            ConfirmationReservation confirmation = metier.reserver(
+                    agenceId,
+                    agenceSecret,
+                    requete.getOffreId(),
+                    arrivee,
+                    depart,
+                    sejour.getNbPersonnes(),
+                    personne.getNom(),
+                    personne.getPrenom(),
+                    requete.getCleIdempotence());
+
+            ReserverReponse resultat = ReserverReponse.newBuilder()
+                    .setReference(confirmation.reference())
+                    .setPrixTotal(Prix.newBuilder()
+                            .setCentimes(confirmation.prixTotalCentimes())
+                            .setDevise(confirmation.devise())
+                            .build())
+                    .build();
+            reponse.onNext(resultat);
+            reponse.onCompleted();
+        } catch (RuntimeException e) {
+            terminerEnErreur(reponse, e);
+        }
     }
 
     private Sejour extraireSejour(boolean present, Sejour sejour) {
@@ -163,7 +210,11 @@ public class HotelGrpcService extends HotelServiceGrpc.HotelServiceImplBase {
 
     private void terminerEnErreur(StreamObserver<?> reponse, RuntimeException e) {
         Status statut;
-        if (e instanceof RequeteInvalideException) {
+        if (e instanceof NonAuthentifieException) {
+            statut = Status.UNAUTHENTICATED.withDescription(e.getMessage());
+        } else if (e instanceof AccesRefuseException) {
+            statut = Status.PERMISSION_DENIED.withDescription(e.getMessage());
+        } else if (e instanceof RequeteInvalideException) {
             statut = Status.INVALID_ARGUMENT.withDescription(e.getMessage());
         } else if (e instanceof OffreIntrouvableException) {
             statut = Status.NOT_FOUND.withDescription(e.getMessage());

@@ -18,6 +18,7 @@ public class HotelProperties {
     private long latenceArtificielleMs = 0;
     private AdresseProperties adresse = new AdresseProperties();
     private List<ChambreProperties> chambres = new ArrayList<>();
+    private List<AgencePartenaireProperties> agences = new ArrayList<>();
 
     public String getId() {
         return id;
@@ -73,6 +74,14 @@ public class HotelProperties {
 
     public void setChambres(List<ChambreProperties> chambres) {
         this.chambres = chambres;
+    }
+
+    public List<AgencePartenaireProperties> getAgences() {
+        return agences;
+    }
+
+    public void setAgences(List<AgencePartenaireProperties> agences) {
+        this.agences = agences;
     }
 
     public static class AdresseProperties {
@@ -168,6 +177,45 @@ public class HotelProperties {
 
         public void setPhotoTypeMedia(String photoTypeMedia) {
             this.photoTypeMedia = photoTypeMedia;
+        }
+    }
+
+    public static class AgencePartenaireProperties {
+        private String id;
+        private String secret;
+        private int tarifPourcentage = 100;
+        private boolean reservationAutorisee = true;
+
+        public String getId() {
+            return id;
+        }
+
+        public void setId(String id) {
+            this.id = id;
+        }
+
+        public String getSecret() {
+            return secret;
+        }
+
+        public void setSecret(String secret) {
+            this.secret = secret;
+        }
+
+        public int getTarifPourcentage() {
+            return tarifPourcentage;
+        }
+
+        public void setTarifPourcentage(int tarifPourcentage) {
+            this.tarifPourcentage = tarifPourcentage;
+        }
+
+        public boolean isReservationAutorisee() {
+            return reservationAutorisee;
+        }
+
+        public void setReservationAutorisee(boolean reservationAutorisee) {
+            this.reservationAutorisee = reservationAutorisee;
         }
     }
 }
