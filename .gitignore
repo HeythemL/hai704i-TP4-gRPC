@@ -1,0 +1,21 @@
+# Build & generated outputs
+target/
+*.class
+*.jar
+
+# Database files
+donnees/
+*.mv.db
+*.trace.db
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,29 @@
+spring:
+  grpc:
+    server:
+      port: 50052
+
+hotel:
+  id: hotel-soleil
+  nom: Hotel Soleil Mediterranee
+  etoiles: 3
+  devise: EUR
+  latence-artificielle-ms: 0
+  adresse:
+    pays: France
+    ville: Marseille
+    rue: La Canebiere
+    numero: "42"
+  chambres:
+    - id: ch-101
+      type: Double Confort
+      nb-lits: 2
+      prix-base-centimes: 9500
+      photo-chemin: classpath:photos/chambre-double.png
+      photo-type-media: image/png
+    - id: ch-102
+      type: Familiale
+      nb-lits: 3
+      prix-base-centimes: 14500
+      photo-chemin: classpath:photos/suite.png
+      photo-type-media: image/png

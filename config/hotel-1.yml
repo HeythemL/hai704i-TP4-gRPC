@@ -1,0 +1,35 @@
+spring:
+  grpc:
+    server:
+      port: 50051
+
+hotel:
+  id: hotel-palace
+  nom: Hotel Le Palace
+  etoiles: 4
+  devise: EUR
+  latence-artificielle-ms: 0
+  adresse:
+    pays: France
+    ville: Montpellier
+    rue: Rue Foch
+    numero: "14"
+  chambres:
+    - id: ch-101
+      type: Simple
+      nb-lits: 1
+      prix-base-centimes: 8000
+      photo-chemin: classpath:photos/chambre-simple.png
+      photo-type-media: image/png
+    - id: ch-102
+      type: Double
+      nb-lits: 2
+      prix-base-centimes: 12000
+      photo-chemin: classpath:photos/chambre-double.png
+      photo-type-media: image/png
+    - id: ch-201
+      type: Suite
+      nb-lits: 4
+      prix-base-centimes: 24000
+      photo-chemin: classpath:photos/suite.png
+      photo-type-media: image/png

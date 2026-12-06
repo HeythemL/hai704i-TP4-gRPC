@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: hotel
+  datasource:
+    url: jdbc:h2:mem:hotel;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  grpc:
+    server:
+      port: 50051
+      reflection:
+        enabled: true
+
+hotel:
+  id: hotel-defaut
+  nom: Hotel Par Defaut
+  etoiles: 3
+  devise: EUR
+  latence-artificielle-ms: 0
+  adresse:
+    pays: France
+    ville: Montpellier
+    rue: Place de la Comedie
+    numero: "1"
+  chambres:
+    - id: ch-101
+      type: Simple
+      nb-lits: 1
+      prix-base-centimes: 7500
+      photo-chemin: classpath:photos/chambre-simple.png
+      photo-type-media: image/png
+    - id: ch-102
+      type: Double
+      nb-lits: 2
+      prix-base-centimes: 11000
+      photo-chemin: classpath:photos/chambre-double.png
+      photo-type-media: image/png

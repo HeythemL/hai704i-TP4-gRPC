@@ -1,0 +1,108 @@
+syntax = "proto3";
+
+package hai704i.hotel.v1;
+
+option java_multiple_files = true;
+option java_package = "fr.umontpellier.hai704i.hotel.contrat";
+
+// Service expose par chaque hotel a ses agences partenaires.
+service HotelService {
+  // Recherche les chambres disponibles pour un sejour (et un prix maximal optionnel).
+  rpc Rechercher(RechercherRequete) returns (RechercherReponse);
+
+  // Consulte le detail et le tarif d'une offre precise pour un sejour donne.
+  rpc ConsulterOffre(ConsulterOffreRequete) returns (ConsulterOffreReponse);
+
+  // Recupere l'image binaire de la chambre associee a une offre.
+  rpc ObtenirPhoto(ObtenirPhotoRequete) returns (ObtenirPhotoReponse);
+
+  // Reserve une offre de maniere idempotente grace a cle_idempotence.
+  rpc Reserver(ReserverRequete) returns (ReserverReponse);
+}
+
+// Date calendaire sans fuseau horaire ni heure.
+message Date {
+  int32 annee = 1;
+  int32 mois = 2;
+  int32 jour = 3;
+}
+
+message Sejour {
+  Date arrivee = 1;
+  Date depart = 2;
+  int32 nb_personnes = 3;
+}
+
+// Montant exprime en centimes (entier 64 bits) pour eviter les erreurs de virgule flottante.
+message Prix {
+  int64 centimes = 1;
+  string devise = 2;
+}
+
+message Adresse {
+  string pays = 1;
+  string ville = 2;
+  string rue = 3;
+  string numero = 4;
+}
+
+message InfoHotel {
+  string hotel_id = 1;
+  string nom = 2;
+  Adresse adresse = 3;
+  int32 etoiles = 4;
+}
+
+message Offre {
+  string offre_id = 1;
+  string type_chambre = 2;
+  int32 nb_lits = 3;
+  Prix prix_sejour = 4;
+}
+
+message Personne {
+  string nom = 1;
+  string prenom = 2;
+}
+
+message RechercherRequete {
+  Sejour sejour = 1;
+  // Presence explicite necessaire : 0 centime != absence de plafond.
+  optional int64 prix_max_centimes = 2;
+}
+
+message RechercherReponse {
+  InfoHotel hotel = 1;
+  repeated Offre offres = 2;
+}
+
+message ConsulterOffreRequete {
+  string offre_id = 1;
+  Sejour sejour = 2;
+}
+
+message ConsulterOffreReponse {
+  InfoHotel hotel = 1;
+  Offre offre = 2;
+}
+
+message ObtenirPhotoRequete {
+  string offre_id = 1;
+}
+
+message ObtenirPhotoReponse {
+  bytes contenu = 1;
+  string type_media = 2;
+}
+
+message ReserverRequete {
+  string offre_id = 1;
+  Sejour sejour = 2;
+  Personne personne_principale = 3;
+  string cle_idempotence = 4;
+}
+
+message ReserverReponse {
+  string reference = 1;
+  Prix prix_total = 2;
+}
